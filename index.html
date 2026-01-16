@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finanças Pro - Layout Final</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --success: #2ec4b6;
+            --danger: #e71d36;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+            --radius: 12px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', system-ui, sans-serif; }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .panel {
+            background: var(--card);
+            padding: 24px;
+            border-radius: var(--radius);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
+        }
+
+        h2 { 
+            margin-bottom: 20px; 
+            font-size: 1rem; 
+            color: #64748b; 
+            text-transform: uppercase; 
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* 1. NOVO LANÇAMENTO (TOPO) */
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        @media (min-width: 650px) {
+            .form-row { grid-template-columns: 2fr 1fr 1fr 1fr auto; }
+        }
+
+        input, select, .btn-add {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        input:focus { border-color: var(--primary); ring: 2px var(--primary); }
+
+        .btn-add {
+            background: var(--primary);
+            color: white;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-add:hover { background: #3249bc; }
+
+        /* 2. HISTÓRICO (MEIO) */
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            max-height: 350px;
+            overflow-y: auto;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        table { width: 100%; border-collapse: collapse; min-width: 500px; }
+        th { position: sticky; top: 0; background: #f1f5f9; z-index: 1; font-size: 0.75rem; color: #475569; }
+        th, td { text-align: left; padding: 14px; border-bottom: 1px solid var(--border); }
+        
+        .badge { padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+        .bg-receita { background: #dcfce7; color: #166534; }
+        .bg-despesa { background: #fee2e2; color: #991b1b; }
+
+        /* 3. RESUMO (FINAL) */
+        .summary-section {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+
+        @media (min-width: 768px) {
+            .summary-section { grid-template-columns: 1fr 1.2fr; }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            padding: 20px;
+            border-radius: 12px;
+            color: white;
+            text-align: center;
+        }
+
+        .stat-box.green { background: #10b981; }
+        .stat-box.blue { background: #3b82f6; }
+        .stat-box small { opacity: 0.9; font-size: 0.8rem; }
+        .stat-val { font-size: 1.25rem; font-weight: 800; margin-top: 5px; }
+
+        .chart-container { height: 250px; position: relative; }
+
+        .footer-btns { display: flex; gap: 10px; margin-top: 20px; }
+        .btn-outline {
+            flex: 1; padding: 10px; border: 1px solid var(--border);
+            background: transparent; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+            color: #64748b; font-weight: 500;
+        }
+        .btn-outline:hover { background: #f1f5f9; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    
+    <section class="panel">
+        <h2>➕ Lançamentos</h2>
+        <div class="form-row">
+            <input type="text" id="desc" placeholder="Ex: Combustível">
+            <input type="number" id="valor" placeholder="R$ 0,00">
+            <select id="tipo" onchange="atualizarCategorias()">
+                <option value="despesa">Despesa</option>
+                <option value="receita">Receita</option>
+            </select>
+            <select id="categoria"></select>
+            <button class="btn-add" onclick="adicionar()">Adicionar</button>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>📋 Histórico Recente</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Descrição</th>
+                        <th>Categoria</th>
+                        <th>Valor</th>
+                        <th>Deletar</th>
+                    </tr>
+                </thead>
+                <tbody id="corpoTabela"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <div class="summary-section">
+        <div class="panel">
+            <h2>💰 Resumo Financeiro</h2>
+            <div class="stats-grid">
+                <div class="stat-box green">
+                    <small>Saldo Geral</small>
+                    <div id="res-saldo" class="stat-val">R$ 0,00</div>
+                </div>
+                <div class="stat-box blue">
+                    <small>Total Saídas</small>
+                    <div id="res-despesa" class="stat-val">R$ 0,00</div>
+                </div>
+            </div>
+            <div class="footer-btns">
+                <button class="btn-outline" onclick="exportarCSV()">Exportar Dados</button>
+                <button class="btn-outline" style="color:var(--danger)" onclick="reiniciarTudo()">Limpar Tudo</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>📊 Gastos por Categoria</h2>
+            <div class="chart-container">
+                <canvas id="graficoCategorias"></canvas>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const categoriasBase = {
+        despesa: ['Alimentação', 'Moradia', 'Transporte', 'Lazer', 'Saúde', 'Educação', 'Outros'],
+        receita: ['Salário', 'Investimentos', 'Freelance', 'Extra']
+    };
+
+    let dados = JSON.parse(localStorage.getItem('financas_v5')) || [];
+    let chart;
+
+    function atualizarCategorias() {
+        const tipo = document.getElementById('tipo').value;
+        const combo = document.getElementById('categoria');
+        combo.innerHTML = categoriasBase[tipo].map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function adicionar() {
+        const desc = document.getElementById('desc').value;
+        const valor = parseFloat(document.getElementById('valor').value);
+        const tipo = document.getElementById('tipo').value;
+        const categoria = document.getElementById('categoria').value;
+
+        if (!desc || isNaN(valor)) return alert("Preencha a descrição e o valor.");
+
+        dados.unshift({ desc, valor, tipo, categoria, data: new Date().toLocaleDateString('pt-BR') });
+        salvar();
+        
+        document.getElementById('desc').value = '';
+        document.getElementById('valor').value = '';
+    }
+
+    function reiniciarTudo() {
+        if (confirm("Deseja apagar todos os dados permanentemente?")) {
+            dados = [];
+            salvar();
+        }
+    }
+
+    function remover(index) {
+        dados.splice(index, 1);
+        salvar();
+    }
+
+    function salvar() {
+        localStorage.setItem('financas_v5', JSON.stringify(dados));
+        render();
+    }
+
+    function render() {
+        const tabela = document.getElementById('corpoTabela');
+        tabela.innerHTML = '';
+        let saldo = 0, despesaTotal = 0, gastosPorCat = {};
+
+        dados.forEach((item, i) => {
+            if (item.tipo === 'receita') saldo += item.valor;
+            else {
+                saldo -= item.valor;
+                despesaTotal += item.valor;
+                gastosPorCat[item.categoria] = (gastosPorCat[item.categoria] || 0) + item.valor;
+            }
+
+            tabela.innerHTML += `
+                <tr>
+                    <td>${item.desc}<br><small style="color:#94a3b8">${item.data}</small></td>
+                    <td><span class="badge ${item.tipo === 'receita' ? 'bg-receita' : 'bg-despesa'}">${item.categoria}</span></td>
+                    <td style="font-weight:700; color: ${item.tipo === 'receita' ? '#10b981' : '#ef4444'}">
+                        R$ ${item.valor.toLocaleString('pt-BR', {minimumFractionDigits: 2})}
+                    </td>
+                    <td><button onclick="remover(${i})" style="border:none; background:none; cursor:pointer; font-size:1.1rem">🗑️</button></td>
+                </tr>
+            `;
+        });
+
+        document.getElementById('res-saldo').innerText = `R$ ${saldo.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+        document.getElementById('res-despesa').innerText = `R$ ${despesaTotal.toLocaleString('pt-BR', {minimumFractionDigits: 2})}`;
+        renderChart(gastosPorCat);
+    }
+
+    function renderChart(gastos) {
+        const ctx = document.getElementById('graficoCategorias').getContext('2d');
+        if (chart) chart.destroy();
+        if (Object.keys(gastos).length === 0) return;
+
+        chart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: Object.keys(gastos),
+                datasets: [{
+                    data: Object.values(gastos),
+                    backgroundColor: ['#6366f1', '#10b981', '#f43f5e', '#f59e0b', '#8b5cf6', '#0ea5e9', '#64748b']
+                }]
+            },
+            options: { 
+                maintainAspectRatio: false,
+                plugins: { 
+                    legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } 
+                }
+            }
+        });
+    }
+
+    function exportarCSV() {
+        let csv = "Data;Descricao;Categoria;Tipo;Valor\n";
+        dados.forEach(d => csv += `${d.data};${d.desc};${d.categoria};${d.tipo};${d.valor.toFixed(2)}\n`);
+        const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8' });
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'meu_financeiro.csv'; a.click();
+    }
+
+    atualizarCategorias();
+    render();
+</script>
+
+</body>
+</html>
